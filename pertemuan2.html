@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Latihan ES6 - Pertemuan 2</title>
+</head>
+<body>
+    <h2>Latihan ES6 (Modern JavaScript)</h2>
+    <p>Buka <b>Inspect Element > Console</b> di browser untuk melihat hasil (output) dari kode ini.</p>
+
+    <script>
+        // ==========================================
+        // 0. DATA AWAL (Dibutuhkan agar fungsi berjalan)
+        // ==========================================
+        const mataKuliahList = {
+            mataKuliah: [
+                { kode: "MK001", nama: "Pemrograman Web", sks: 3 },
+                { kode: "MK002", nama: "Basis Data", sks: 3 },
+                { kode: "MK003", nama: "Struktur Data", sks: 3 }
+            ]
+        };
+
+        const mahasiswaList = {
+            mahasiswa: [
+                { 
+                    nim: "22001", 
+                    nama: "Budi Santoso", 
+                    status: true, 
+                    matkul: [{ matkulId: "MK001", tugas: 85, uts: 88, uas: 90 }] 
+                },
+                { 
+                    nim: "22002", 
+                    nama: "Siti Aminah", 
+                    status: false, 
+                    matkul: [] 
+                }
+            ]
+        };
+
+        // ==========================================
+        // JAWABAN LATIHAN STUDI KASUS ES6
+        // ==========================================
+
+        // 1. Menampilkan Semua Data Mahasiswa
+        const show = () => {
+            mahasiswaList.mahasiswa.forEach((mhs) => {
+                console.log(`NIM: ${mhs.nim}, Nama: ${mhs.nama}, Status: ${mhs.status ? "Aktif" : "Tidak Aktif"}`);
+                console.log("Mata Kuliah:");
+                mhs.matkul.forEach((mk) => {
+                    const matkulName = mataKuliahList.mataKuliah.find((m) => m.kode === mk.matkulId).nama; 
+                    console.log(`${matkulName} : Tugas ${mk.tugas}, UTS ${mk.uts}, UAS ${mk.uas}`); 
+                });
+            });
+        };
+
+        // 2. Menambah Mahasiswa Baru
+        const add = (mahasiswa) => mahasiswaList.mahasiswa.push(mahasiswa);
+
+        // 3. Mengupdate Mahasiswa
+        const update = (nim, dataBaru) => {
+            mahasiswaList.mahasiswa = mahasiswaList.mahasiswa.map((m) => 
+                m.nim === nim ? { ...m, ...dataBaru } : m 
+            );
+        };
+
+        // 4. Menghapus Mahasiswa (Berdasarkan NIM)
+        const deleteById = (nim) => {
+            mahasiswaList.mahasiswa = mahasiswaList.mahasiswa.filter((m) => m.nim !== nim); 
+        };
+
+        // 5. Menghitung Total Nilai
+        const totalNilai = (nim) => {
+            const mahasiswa = mahasiswaList.mahasiswa.find((m) => m.nim === nim); 
+            if (!mahasiswa) return "Mahasiswa tidak ditemukan"; 
+            
+            return mahasiswa.matkul.map((mk) => {
+                const total = mk.tugas + mk.uts + mk.uas; 
+                return { matkulId: mk.matkulId, total }; 
+            });
+        };
+
+        // 6. Mengelompokkan Kategori Nilai
+        const kategoriNilai = (nilai) => {
+            if (nilai >= 85) return "A"; 
+            if (nilai >= 75) return "B"; 
+            if (nilai >= 65) return "C"; 
+            if (nilai >= 50) return "D"; 
+            return "E";
+        };
+
+        // 7. Menghitung IPS Mahasiswa
+        const IPS = (nim) => {
+            const mahasiswa = mahasiswaList.mahasiswa.find((m) => m.nim === nim); 
+            if (!mahasiswa) return "Mahasiswa tidak ditemukan";
+
+            const totalSks = mahasiswa.matkul.reduce((sum, mk) => {
+                const matkul = mataKuliahList.mataKuliah.find((m) => m.kode === mk.matkulId); 
+                return sum + matkul.sks;
+            }, 0); 
+
+            const totalScore = mahasiswa.matkul.reduce((sum, mk) => {
+                const total = mk.tugas * 0.3 + mk.uts * 0.3 + mk.uas * 0.4; 
+                const matkul = mataKuliahList.mataKuliah.find((m) => m.kode === mk.matkulId); 
+                return sum + total * matkul.sks;
+            }, 0);
+
+            return (totalScore / totalSks).toFixed(2);
+        };
+
+        // 8. Menghitung Jumlah Mahasiswa
+        const jumlahMahasiswa = () => mahasiswaList.mahasiswa.length;
+
+        // 9. Mengurutkan Mahasiswa berdasarkan NIM
+        const sortByNIM = () => mahasiswaList.mahasiswa.sort((a, b) => a.nim.localeCompare(b.nim)); 
+
+        // 10. Menghitung Mahasiswa Aktif dan Tidak Aktif
+        const jumlahAktifTidak = () => {
+            return {
+                aktif: mahasiswaList.mahasiswa.filter((m) => m.status).length, 
+                tidakAktif: mahasiswaList.mahasiswa.filter((m) => !m.status).length, 
+            };
+        };
+
+        // 11. Mengurutkan Mahasiswa berdasarkan Status (sortByStatus)
+        const sortByStatus = () => {
+            // Mengurutkan agar status true (Aktif) berada di atas
+            mahasiswaList.mahasiswa.sort((a, b) => (a.status === b.status ? 0 : a.status ? -1 : 1));
+        };
+
+        // 12. Menghapus semua data mahasiswa (clear)
+        const clear = () => {
+            mahasiswaList.mahasiswa = [];
+        };
+
+        // 13. Menghapus semua data mahasiswa dari array (clearArray)
+        const clearArray = () => {
+            mahasiswaList.mahasiswa.length = 0; // Cara alternatif mengosongkan array
+        };
+
+        // ==========================================
+        // EKSEKUSI / PEMANGGILAN FUNGSI (TESTING)
+        // ==========================================
+        console.log("=== DATA AWAL ===");
+        show(); 
+
+        console.log("\n=== 2. TAMBAH MAHASISWA ===");
+        add({
+            nim: "22003", 
+            nama: "Andi Setiawan", 
+            status: true, 
+            matkul: [{ matkulId: "MK003", tugas: 88, uts: 85, uas: 90 }] 
+        });
+        console.log("Jumlah Mahasiswa Sekarang:", jumlahMahasiswa());
+
+        console.log("\n=== 3. UPDATE MAHASISWA 22001 ===");
+        update("22001", { status: false }); 
+        show();
+
+        console.log("\n=== 4. HAPUS MAHASISWA 22002 ===");
+        deleteById("22002"); 
+        console.log("Sisa Mahasiswa:", mahasiswaList.mahasiswa); 
+
+        console.log("\n=== 5. TOTAL NILAI MAHASISWA 22001 ===");
+        console.log(totalNilai("22001")); 
+
+        console.log("\n=== 6. KATEGORI NILAI ===");
+        console.log("Nilai 88:", kategoriNilai(88)); 
+        console.log("Nilai 72:", kategoriNilai(72)); 
+
+        console.log("\n=== 7. IPS MAHASISWA 22001 ===");
+        console.log(`IPS Mahasiswa 22001: ${IPS("22001")}`); 
+
+        console.log("\n=== 9. SORTING BY NIM ===");
+        sortByNIM(); 
+        console.log(mahasiswaList.mahasiswa); 
+
+        console.log("\n=== 10. JUMLAH AKTIF / TIDAK AKTIF ===");
+        console.log(jumlahAktifTidak()); 
+
+        console.log("\n=== 11. SORTING BY STATUS (Aktif di atas) ===");
+        sortByStatus();
+        console.log(mahasiswaList.mahasiswa);
+
+        console.log("\n=== 12 & 13. CLEAR DATA ===");
+        clear(); // atau bisa pakai clearArray()
+        console.log("Data setelah di-clear:", mahasiswaList.mahasiswa);
+    </script>
+</body>
+</html>
