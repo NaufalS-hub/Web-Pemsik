@@ -5,82 +5,73 @@ import Heading from "@/Pages/Admin/Components/Heading";
 import Button from "@/Pages/Admin/Components/Button";
 import MahasiswaTable from "./MahasiswaTable";
 import MahasiswaModal from "./MahasiswaModal";
-import { mahasiswaList } from "@/Data/Dummy";
 import { confirmDelete, confirmUpdate } from "@/Utils/Helpers/SwalHelpers";
-import { toastSuccess, toastError } from "@/Utils/Helpers/ToastHelpers";
+import { toastError, toastSuccess } from "@/Utils/Helpers/ToastHelpers";
+
+import { useMahasiswa, useStoreMahasiswa, useUpdateMahasiswa, useDeleteMahasiswa } from "@/Utils/Hooks/useMahasiswa";
+
+// Import API tambahan untuk hitung SKS
+import { getAllKelas } from "@/Utils/Apis/KelasApi";
+import { getAllMatakuliah } from "@/Utils/Apis/MatakuliahApi";
 
 const Mahasiswa = () => {
   const navigate = useNavigate();
-  
-  // State sesuai instruksi
-  const [mahasiswa, setMahasiswa] = useState([]); 
   const [selectedMahasiswa, setSelectedMahasiswa] = useState(null);
   const [isModalOpen, setModalOpen] = useState(false);
 
-  const fetchMahasiswa = async () => {
-    const dataWithStatus = mahasiswaList.map(m => ({ ...m, status: m.status ?? true }));
-    setMahasiswa(dataWithStatus);
-  };
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(5);
+  const [sortBy, setSortBy] = useState("nama");
+  const [sortOrder, setSortOrder] = useState("asc");
+  const [search, setSearch] = useState("");
 
+  const [kelasAll, setKelasAll] = useState([]);
+  const [matkulAll, setMatkulAll] = useState([]);
+
+  // Ambil data kelas dan matkul untuk menghitung SKS
   useEffect(() => {
-    setTimeout(() => fetchMahasiswa(), 500); 
+    Promise.all([getAllKelas(), getAllMatakuliah()]).then(([resK, resM]) => {
+      setKelasAll(resK.data || []);
+      setMatkulAll(resM.data || []);
+    }).catch(() => console.error("Gagal load data SKS"));
   }, []);
 
-  // storeMahasiswa: tambah mahasiswa baru ke state mahasiswa
-  const storeMahasiswa = (newData) => {
-    setMahasiswa([...mahasiswa, newData]);
-  };
+  const { data: result = { data: [], total: 0 }, isLoading: isLoadingMahasiswa } = useMahasiswa({
+    q: search, _sort: sortBy, _order: sortOrder, _page: page, _limit: limit,
+  });
 
-  // updateMahasiswa: update mahasiswa dengan nim dari state mahasiswa
-  const updateMahasiswa = (nim, newData) => {
-    const updated = mahasiswa.map((mhs) =>
-      mhs.nim === nim ? { ...mhs, ...newData } : mhs
-    );
-    setMahasiswa(updated);
-  };
+  const mahasiswa = result.data;
+  const totalCount = result.total;
+  const totalPages = Math.ceil(totalCount / limit) || 1;
 
-  // deleteMahasiswa: delete mahasiswa dengan nim dari state mahasiswa
-  const handleDelete = (nim) => {
-    confirmDelete(() => {
-      deleteMahasiswa(nim);
-      toastSuccess("Data berhasil dihapus");
-    });
-  };
+  const { mutate: store } = useStoreMahasiswa();
+  const { mutate: update } = useUpdateMahasiswa();
+  const { mutate: remove } = useDeleteMahasiswa();
 
-  // openAddModal: set true pada state modal, set null pada state selected mahasiswa
-  const openAddModal = () => {
-    setModalOpen(true);
-    setSelectedMahasiswa(null);
-  };
+  const openAddModal = () => { setModalOpen(true); setSelectedMahasiswa(null); };
+  const openEditModal = (mhs) => { setModalOpen(true); setSelectedMahasiswa(mhs); };
+  const handleDelete = (id) => confirmDelete(() => remove(id));
 
-  // openEditModal: set true pada state modal, set objek mahasiswa pada state selected mahasiswa
-  const openEditModal = (mhs) => {
-    setModalOpen(true);
-    setSelectedMahasiswa(mhs);
-  };
-
-
-  // handleSubmit: kondisi ketika set selected mahasiswa terisi maka update, ketika tidak maka tambah baris baru
   const handleSubmit = (formData) => {
     if (selectedMahasiswa) {
-      // Logic Update
-      confirmUpdate(() => {
-        updateMahasiswa(formData.nim, formData);
-        setModalOpen(false); // Tutup modal dari dalam callback Swal
-      });
-      return false; // Jangan tutup modal langsung, tunggu konfirmasi Swal
+      confirmUpdate(() => { update({ id: formData.id, data: formData }); setModalOpen(false); });
+      return false;
     } else {
-      // Logic Tambah
-      const exists = mahasiswa.find((m) => m.nim === formData.nim);
-      if (exists) {
-        toastError("NIM sudah terdaftar!");
-        return false;
-      }
-      storeMahasiswa(formData);
-      toastSuccess("Data berhasil ditambahkan");
-      return true; // Boleh langsung tutup modal
+      const { id, ...dataToStore } = formData;
+      store(dataToStore); setModalOpen(false);
+      return true;
     }
   };
+
+  const getTotalSks = (mhsId) => {
+    return kelasAll
+      .filter(k => (k.mahasiswa_ids || []).includes(String(mhsId)))
+      .map(k => matkulAll.find(mk => String(mk.id) === String(k.mata_kuliah_id))?.sks || 0)
+      .reduce((a, b) => Number(a) + Number(b), 0);
+  };
+
+  const handlePrev = () => setPage((prev) => Math.max(prev - 1, 1));
+  const handleNext = () => setPage((prev) => Math.min(prev + 1, totalPages));
 
   return (
     <>
@@ -89,23 +80,43 @@ const Mahasiswa = () => {
           <Heading as="h2" className="mb-0 text-left">Daftar Mahasiswa</Heading>
           <Button onClick={openAddModal}>+ Tambah Mahasiswa</Button>
         </div>
-        
-        {/* Memanggil komponen MahasiswaTable dengan passing props spesifik sesuai instruksi */}
+
+        <div className="flex flex-wrap gap-2 mb-4">
+          <input type="text" placeholder="Cari nama/NIM..." className="border px-3 py-1 rounded flex-grow" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+          <select value={sortBy} onChange={(e) => { setSortBy(e.target.value); setPage(1); }} className="border px-3 py-1 rounded">
+            <option value="nama">Sort by Nama</option>
+            <option value="nim">Sort by NIM</option>
+          </select>
+          <select value={sortOrder} onChange={(e) => { setSortOrder(e.target.value); setPage(1); }} className="border px-3 py-1 rounded">
+            <option value="asc">Asc</option>
+            <option value="desc">Desc</option>
+          </select>
+          <select value={limit} onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }} className="border px-3 py-1 rounded">
+            <option value={5}>5 / halaman</option>
+            <option value={10}>10 / halaman</option>
+            <option value={25}>25 / halaman</option>
+          </select>
+        </div>
+
         <MahasiswaTable 
           mahasiswa={mahasiswa} 
+          isLoading={isLoadingMahasiswa} 
           openEditModal={openEditModal} 
           onDelete={handleDelete} 
-          onDetail={(nim) => navigate(`/admin/mahasiswa/${nim}`)} 
+          onDetail={(id) => navigate(`/admin/mahasiswa/${id}`)}
+          getTotalSks={getTotalSks} 
         />
-      </Card>
 
-      {/* Memanggil komponen MahasiswaModal dengan passing props spesifik sesuai instruksi */}
-      <MahasiswaModal 
-        isModalOpen={isModalOpen} 
-        onClose={() => setModalOpen(false)} 
-        onSubmit={handleSubmit} 
-        selectedMahasiswa={selectedMahasiswa} 
-      />
+        <div className="flex justify-between items-center mt-4">
+          <p className="text-sm">Halaman {page} dari {totalPages}</p>
+          <div className="flex gap-2">
+            <button className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50" onClick={handlePrev} disabled={page === 1}>Prev</button>
+            <button className="px-3 py-1 bg-gray-200 rounded disabled:opacity-50" onClick={handleNext} disabled={page === totalPages}>Next</button>
+          </div>
+        </div>
+      </Card>
+      
+      <MahasiswaModal isModalOpen={isModalOpen} onClose={() => setModalOpen(false)} onSubmit={handleSubmit} selectedMahasiswa={selectedMahasiswa} />
     </>
   );
 };

@@ -1,48 +1,49 @@
+import React from "react";
 import Button from "@/Pages/Admin/Components/Button";
 
-const MahasiswaTable = ({ mahasiswa = [], openEditModal, onDelete, onDetail }) => {
-  
-  // handleDelete: panggil onDelete dengan parameter nim mahasiswa
-  const handleDeleteLocal = (nim) => {
-    onDelete(nim);
-  };
-
+const MahasiswaTable = ({ mahasiswa = [], isLoading, openEditModal, onDelete, onDetail, getTotalSks }) => {
   return (
-    <table className="w-full text-sm text-gray-700">
-      <thead className="bg-blue-600 text-white">
-        <tr>
-          <th className="py-2 px-4 text-left">NIM</th>
-          <th className="py-2 px-4 text-left">Nama</th>
-          <th className="py-2 px-4 text-center">Status</th>
-          <th className="py-2 px-4 text-center">Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        {mahasiswa.map((mhs, index) => (
-          <tr key={mhs.nim} className={index % 2 === 0 ? "bg-white" : "bg-gray-100"}>
-            <td className="py-2 px-4">{mhs.nim}</td>
-            <td className="py-2 px-4">{mhs.nama}</td>
-            <td className="py-2 px-4 text-center">
-              <span className={`px-2 py-1 rounded text-xs text-white ${mhs.status ? "bg-green-500" : "bg-red-500"}`}>
-                {mhs.status ? "Aktif" : "Non-Aktif"}
-              </span>
-            </td>
-            <td className="py-2 px-4 text-center space-x-2">
-              <Button size="sm" onClick={() => onDetail(mhs.nim)}>
-                Detail
-              </Button>
-              {/* untuk edit panggil openEditModal dengan parameter mahasiswa */}
-              <Button size="sm" variant="warning" onClick={() => openEditModal(mhs)}>
-                Edit
-              </Button>
-              <Button size="sm" variant="danger" onClick={() => handleDeleteLocal(mhs.nim)}>
-                Hapus
-              </Button>
-            </td>
+    <div className="overflow-x-auto mt-4">
+      <table className="w-full text-sm text-gray-700 border-collapse border border-gray-300">
+        <thead className="bg-blue-600 text-white">
+          <tr>
+            <th className="border border-gray-300 py-2 px-4 text-center">No</th>
+            <th className="border border-gray-300 py-2 px-4 text-left">NIM</th>
+            <th className="border border-gray-300 py-2 px-4 text-left">Nama</th>
+            <th className="border border-gray-300 py-2 px-4 text-center">Max SKS</th>
+            <th className="border border-gray-300 py-2 px-4 text-center">SKS Terpakai</th>
+            <th className="border border-gray-300 py-2 px-4 text-center">Aksi</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {isLoading ? (
+            <tr>
+              <td colSpan="6" className="border border-gray-300 py-4 px-4 text-center text-gray-500 font-semibold italic">Memuat data...</td>
+            </tr>
+          ) : mahasiswa && mahasiswa.length > 0 ? (
+            mahasiswa.map((mhs, index) => {
+              const totalSks = getTotalSks ? getTotalSks(mhs.id) : 0;               
+              return (
+                <tr key={mhs.id} className={index % 2 === 0 ? "bg-white" : "bg-gray-100"}>
+                  <td className="border border-gray-300 py-2 px-4 text-center">{index + 1}</td>
+                  <td className="border border-gray-300 py-2 px-4">{mhs.nim}</td>
+                  <td className="border border-gray-300 py-2 px-4">{mhs.nama}</td>
+                  <td className="border border-gray-300 py-2 px-4 text-center">{mhs.max_sks || 0}</td>
+                  <td className="border border-gray-300 py-2 px-4 text-center font-bold text-blue-600">{totalSks}</td>
+                  <td className="border border-gray-300 py-2 px-4 text-center space-x-2">
+                    <Button size="sm" onClick={() => onDetail(mhs.id)}>Detail</Button>
+                    <Button size="sm" variant="warning" onClick={() => openEditModal(mhs)}>Edit</Button>
+                    <Button size="sm" variant="danger" onClick={() => onDelete(mhs.id)}>Hapus</Button>
+                  </td>
+                </tr>
+              );
+            })
+          ) : (
+            <tr><td colSpan="6" className="border border-gray-300 py-4 px-4 text-center text-gray-500">Data tidak ditemukan</td></tr>
+          )}
+        </tbody>
+      </table>
+    </div>
   );
 };
 

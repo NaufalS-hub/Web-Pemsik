@@ -1,98 +1,53 @@
 import React, { useState, useEffect } from "react";
-import Input from "@/Pages/Admin/Components/Input";
-import Label from "@/Pages/Admin/Components/Label";
 import Button from "@/Pages/Admin/Components/Button";
-import { toastError } from "@/Utils/Helpers/ToastHelpers";
 
 const MahasiswaModal = ({ isModalOpen, onClose, onSubmit, selectedMahasiswa }) => {
-  // state form: form, setForm di dalam Modal
-  const [form, setForm] = useState({ nim: "", nama: "", status: true });
+  const [formData, setFormData] = useState({ nim: "", nama: "", max_sks: 0 });
 
-  // useEffect: ketika selectedMahasiswa ada maka setForm di isi dengan detail, ketika tidak maka setForm null semua
   useEffect(() => {
     if (selectedMahasiswa) {
-      setForm(selectedMahasiswa);
+      setFormData({
+        id: selectedMahasiswa.id,
+        nim: selectedMahasiswa.nim || "",
+        nama: selectedMahasiswa.nama || "",
+        max_sks: selectedMahasiswa.max_sks || 0
+      });
     } else {
-      setForm({ nim: "", nama: "", status: true });
+      setFormData({ nim: "", nama: "", max_sks: 0 });
     }
   }, [selectedMahasiswa, isModalOpen]);
 
-  // handleChange: untuk form
   const handleChange = (e) => {
-    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    setForm({ ...form, [e.target.name]: value });
+    const value = e.target.name === "max_sks" ? Number(e.target.value) : e.target.value;
+    setFormData({ ...formData, [e.target.name]: value });
   };
 
-  // handleSubmit lokal untuk trigger form validasi dan panggil onSubmit parent
-  const handleLocalSubmit = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.nim || !form.nama) {
-      toastError("NIM dan Nama wajib diisi");
-      return;
-    }
-
-    // panggil onSubmit dengan parameter state form lalu panggil onClose
-    const isSuccess = onSubmit(form);
-    if (isSuccess) {
-      onClose(); // Tutup modal hanya jika submit (tambah/edit) berhasil
-    }
+    onSubmit(formData);
   };
 
-  // tambahkan baris kondisi ketika isModalOpen false maka null
   if (!isModalOpen) return null;
 
-  const isEdit = !!selectedMahasiswa;
-
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.3)] z-50">
-      <div className="bg-white rounded-lg shadow-lg w-full max-w-md">
-        <div className="flex justify-between items-center p-4 border-b">
-          <h2 className="text-lg font-semibold">
-            {isEdit ? "Edit Mahasiswa" : "Tambah Mahasiswa"}
-          </h2>
-          <button onClick={onClose} className="text-gray-600 hover:text-red-500 text-xl">
-            &times;
-          </button>
-        </div>
-        <form onSubmit={handleLocalSubmit} className="p-4 space-y-4">
+    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-30 z-50">
+      <div className="bg-white rounded-lg shadow-lg w-full max-w-md p-6">
+        <h2 className="text-lg font-semibold mb-4">{selectedMahasiswa ? "Edit Mahasiswa" : "Tambah Mahasiswa"}</h2>
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label htmlFor="nim">NIM</Label>
-            <Input
-              type="text"
-              name="nim"
-              value={form.nim}
-              onChange={handleChange}
-              readOnly={isEdit} // NIM unique, tidak bisa diedit
-              placeholder="Masukkan NIM"
-              required
-            />
+            <label className="block text-sm font-medium text-gray-700">NIM</label>
+            <input type="text" name="nim" value={formData.nim} onChange={handleChange} className="mt-1 w-full border px-3 py-2 rounded" required />
           </div>
           <div>
-            <Label htmlFor="nama">Nama</Label>
-            <Input
-              type="text"
-              name="nama"
-              value={form.nama}
-              onChange={handleChange}
-              placeholder="Masukkan Nama"
-              required
-            />
+            <label className="block text-sm font-medium text-gray-700">Nama</label>
+            <input type="text" name="nama" value={formData.nama} onChange={handleChange} className="mt-1 w-full border px-3 py-2 rounded" required />
           </div>
-          <div className="flex items-center space-x-2">
-            <input 
-              type="checkbox" 
-              id="status" 
-              name="status" 
-              checked={form.status} 
-              onChange={handleChange} 
-              className="w-4 h-4 text-blue-600 rounded"
-            />
-            <Label htmlFor="status" className="mb-0">Status Aktif</Label>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Max SKS</label>
+            <input type="number" name="max_sks" value={formData.max_sks} onChange={handleChange} placeholder="Masukkan Max SKS" className="mt-1 w-full border px-3 py-2 rounded" required />
           </div>
-          <div className="flex justify-end space-x-2">
-            <Button type="button" onClick={onClose}>
-              Batal
-            </Button>
+          <div className="flex justify-end space-x-2 mt-4">
+            <Button type="button" onClick={onClose} variant="secondary">Batal</Button>
             <Button type="submit">Simpan</Button>
           </div>
         </form>
